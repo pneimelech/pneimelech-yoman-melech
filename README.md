@@ -1,20 +1,22 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# פני מלך — יומן מלך
 
-# Run and deploy your AI Studio app
+יומן עברי יומי לילדים עם פסוק, תובנה, מנהג ומשימת מלכות מעשית.
 
-This contains everything you need to run your app locally.
+## מה יש באפליקציה
 
-View your app in AI Studio: https://ai.studio/apps/2f880cf2-6a0d-4710-9498-3174e8cb2412
+- פתיחה אוטומטית ביום העברי הנוכחי וכפתור חזרה להיום.
+- משימת יום ויומן הישגים הנשמרים בנפרד לכל תאריך בדפדפן.
+- תצוגת ימים מותאמת למסך מגע בטלפון.
+- אוצרות ידע בהיסטוריה, תורה ומסורה, מבנה הלוח ויצירות תורניות.
+- טעינה לפי דרישה של אזורי הידע הכבדים.
 
-## Run Locally
+## הרצה ובנייה
 
-**Prerequisites:**  Node.js
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+```
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+הבנייה משתמשת בנתיבים יחסיים ומתאימה לפרסום גם תחת תיקיית משנה באתר.

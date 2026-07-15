@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Scroll, Crown, BookOpen, Star, Sparkles, ImageIcon } from 'lucide-react';
+import { Scroll, Crown, BookOpen, Star, Sparkles, CheckCircle2, Circle } from 'lucide-react';
 import { DailyContent } from '../data/calendarData';
 
 interface DailyScrollProps {
   day: DailyContent;
+  missionCompleted: boolean;
+  onMissionToggle: () => void;
 }
 
-export function DailyScroll({ day }: DailyScrollProps) {
+export function DailyScroll({ day, missionCompleted, onMissionToggle }: DailyScrollProps) {
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
 
   return (
@@ -16,9 +18,6 @@ export function DailyScroll({ day }: DailyScrollProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-[#fdfbf7] text-slate-800 rounded-sm shadow-2xl overflow-hidden relative"
-      style={{
-        backgroundImage: `url('https://www.transparenttextures.com/patterns/parchment.png')`,
-      }}
     >
       {/* Scroll decorative top */}
       <div className="h-8 bg-gradient-to-r from-yellow-700 via-yellow-500 to-yellow-700 w-full shadow-md"></div>
@@ -79,6 +78,10 @@ export function DailyScroll({ day }: DailyScrollProps) {
             <p className="text-red-900 font-medium text-lg">
               {day.mission}
             </p>
+            <button onClick={onMissionToggle} className={`mt-5 w-full flex items-center justify-center gap-3 px-5 py-3 rounded-xl font-black transition-colors ${missionCompleted ? 'bg-green-600 text-white' : 'bg-red-800 text-white hover:bg-red-700'}`}>
+              {missionCompleted ? <CheckCircle2 className="w-6 h-6" /> : <Circle className="w-6 h-6" />}
+              {missionCompleted ? 'המשימה הושלמה!' : 'ביצעתי את משימת היום'}
+            </button>
           </section>
 
           {/* Encyclopedia Pop-out */}

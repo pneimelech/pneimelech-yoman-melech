@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
+import { CalendarCheck, ChevronDown } from 'lucide-react';
 import { DailyContent } from '../data/calendarData';
 
 interface Month {
@@ -15,9 +15,11 @@ interface RoyalWheelProps {
   months: Month[];
   selectedMonth: string;
   onMonthSelect: (id: string) => void;
+  onToday: () => void;
+  todayId: string;
 }
 
-export function RoyalWheel({ data, selectedId, onSelect, months, selectedMonth, onMonthSelect }: RoyalWheelProps) {
+export function RoyalWheel({ data, selectedId, onSelect, months, selectedMonth, onMonthSelect, onToday, todayId }: RoyalWheelProps) {
   const currentMonthName = months.find(m => m.id === selectedMonth)?.name || '';
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -66,7 +68,29 @@ export function RoyalWheel({ data, selectedId, onSelect, months, selectedMonth, 
         </AnimatePresence>
       </div>
 
-      <div className="relative w-full max-w-[380px] mx-auto aspect-square rounded-full border-4 border-yellow-600/50 flex items-center justify-center bg-blue-950 shadow-[0_0_50px_rgba(234,179,8,0.15)] my-4">
+      <button onClick={onToday} className="mb-5 flex items-center gap-2 px-5 py-2.5 rounded-full bg-yellow-500 text-blue-950 font-bold shadow-md hover:bg-yellow-400 transition-colors">
+        <CalendarCheck className="w-5 h-5" />
+        חזרה להיום
+      </button>
+
+      <div className="grid grid-cols-5 gap-2 w-full sm:hidden" aria-label={`ימי חודש ${currentMonthName}`}>
+        {data.map(day => {
+          const isSelected = selectedId === day.id;
+          const isToday = todayId === day.id;
+          return (
+            <button
+              key={day.id}
+              onClick={() => onSelect(day.id)}
+              className={`min-h-12 rounded-xl font-bold transition-colors ${isSelected ? 'bg-yellow-400 text-blue-950 ring-2 ring-yellow-200' : 'bg-blue-800 text-yellow-100'} ${isToday ? 'border-2 border-white' : 'border border-yellow-600/40'}`}
+              aria-current={isSelected ? 'date' : undefined}
+            >
+              {day.dateHebrew.split(' ')[0]}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="relative w-full max-w-[380px] mx-auto aspect-square rounded-full border-4 border-yellow-600/50 hidden sm:flex items-center justify-center bg-blue-950 shadow-[0_0_50px_rgba(234,179,8,0.15)] my-4">
         {/* Inner decorative circle */}
         <div className="absolute inset-4 rounded-full border border-yellow-500/20 border-dashed pointer-events-none"></div>
         

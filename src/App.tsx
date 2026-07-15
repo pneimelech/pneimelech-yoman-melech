@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { RoyalWheel } from './components/RoyalWheel';
 import { DailyScroll } from './components/DailyScroll';
 import { KingsLedger } from './components/KingsLedger';
-import { HistoricalTimeline } from './components/HistoricalTimeline';
-import { TorahMassorah } from './components/TorahMassorah';
-import { LexiconView } from './components/LexiconView';
-import { CalendarInfo } from './components/CalendarInfo';
-import { BookBackground } from './components/BookBackground';
 import { calendarData } from './data/calendarData';
 import { Crown, Calendar, BookOpen, Library, Scroll, CalendarDays, Info } from 'lucide-react';
+
+const HistoricalTimeline = lazy(() => import('./components/HistoricalTimeline').then(module => ({ default: module.HistoricalTimeline })));
+const TorahMassorah = lazy(() => import('./components/TorahMassorah').then(module => ({ default: module.TorahMassorah })));
+const LexiconView = lazy(() => import('./components/LexiconView').then(module => ({ default: module.LexiconView })));
+const CalendarInfo = lazy(() => import('./components/CalendarInfo').then(module => ({ default: module.CalendarInfo })));
+const BookBackground = lazy(() => import('./components/BookBackground').then(module => ({ default: module.BookBackground })));
 
 const MONTHS = [
   { id: 'tishri', name: 'תשרי' },
@@ -66,15 +67,51 @@ const getInitialHebrewDate = () => {
   return { month: 'tishri', dayId: 'tishri-1' };
 };
 
+type AchievementState = {
+  torah: boolean;
+  tzedakah: boolean;
+  chesed: boolean;
+};
+
+const emptyAchievements: AchievementState = { torah: false, tzedakah: false, chesed: false };
+
+const loadAchievements = (dayId: string | null): AchievementState => {
+  if (!dayId) return emptyAchievements;
+  try {
+    const saved = window.localStorage.getItem(`yoman-achievements-${dayId}`);
+    return saved ? { ...emptyAchievements, ...JSON.parse(saved) } : emptyAchievements;
+  } catch {
+    return emptyAchievements;
+  }
+};
+
 export default function App() {
+  const [today] = useState(getInitialHebrewDate);
   const [viewMode, setViewMode] = useState<'calendar' | 'history' | 'torah' | 'lexicon' | 'calendar_rules' | 'background'>('calendar');
-  const [selectedMonth, setSelectedMonth] = useState(() => getInitialHebrewDate().month);
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(() => getInitialHebrewDate().dayId);
-  const [achievements, setAchievements] = useState({
-    torah: false,
-    tzedakah: false,
-    chesed: false,
-  });
+  const [selectedMonth, setSelectedMonth] = useState(today.month);
+  const [selectedDayId, setSelectedDayId] = useState<string | null>(today.dayId);
+  const [achievements, setAchievements] = useState<AchievementState>(() => loadAchievements(today.dayId));
+
+  const selectDay = (dayId: string) => {
+    setSelectedDayId(dayId);
+    setAchievements(loadAchievements(dayId));
+  };
+
+  const updateAchievements: React.Dispatch<React.SetStateAction<AchievementState>> = (action) => {
+    setAchievements(previous => {
+      const next = typeof action === 'function' ? action(previous) : action;
+      if (selectedDayId) {
+        window.localStorage.setItem(`yoman-achievements-${selectedDayId}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  };
+
+  const goToToday = () => {
+    setViewMode('calendar');
+    setSelectedMonth(today.month);
+    selectDay(today.dayId);
+  };
 
   const monthData = calendarData.filter(d => d.id.startsWith(selectedMonth + '-'));
   const selectedDay = calendarData.find(d => d.id === selectedDayId);
@@ -83,9 +120,8 @@ export default function App() {
     <div className="min-h-screen bg-blue-950 text-slate-100 font-heebo" dir="rtl">
       {/* Header */}
       <header className="p-6 text-center border-b border-yellow-600/30 bg-blue-900/50 shadow-lg relative overflow-hidden flex flex-col items-center">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10 pointer-events-none"></div>
         <div className="flex justify-center relative z-10 drop-shadow-md">
-          <img src="/logo-smile-01.png" alt="פני מלך" className="h-24 object-contain" />
+          <img src={`${import.meta.env.BASE_URL}logo-smile-01.png`} alt="פני מלך" className="h-24 object-contain" />
         </div>
         <p className="text-yellow-200/80 mt-2 text-xl relative z-10 hidden sm:block">מיום ליום - יומן מלכותי לילדי ישראל</p>
         
@@ -161,13 +197,12 @@ export default function App() {
       </header>
 
       <main className="container mx-auto p-4 flex flex-col lg:flex-row gap-8 mt-8 custom-scrollbar">
+        <Suspense fallback={<div className="w-full min-h-[50vh] flex items-center justify-center text-2xl text-yellow-300 font-bold">פותח את אוצר הידע...</div>}>
         {viewMode === 'calendar' ? (
           <>
             {/* Left Column: Wheel & Ledger */}
             <div className="flex-1 flex flex-col gap-8">
               <section className="bg-blue-900/40 rounded-3xl p-6 border border-yellow-600/30 shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10 pointer-events-none"></div>
-                
                 <h2 className="text-3xl font-frank text-yellow-400 mb-6 text-center flex items-center justify-center gap-2">
                   <Crown className="w-8 h-8" />
                   הגלגל המלכותי
@@ -176,26 +211,28 @@ export default function App() {
                 <RoyalWheel 
                   data={monthData} 
                   selectedId={selectedDayId} 
-                  onSelect={setSelectedDayId} 
+                  onSelect={selectDay}
+                  onToday={goToToday}
+                  todayId={today.dayId}
                   months={MONTHS}
                   selectedMonth={selectedMonth}
                   onMonthSelect={(m) => {
                     setSelectedMonth(m);
                     const firstDay = calendarData.find(d => d.id.startsWith(m + '-'));
-                    if (firstDay) setSelectedDayId(firstDay.id);
+                    if (firstDay) selectDay(firstDay.id);
                   }}
                 />
               </section>
 
               <section className="bg-blue-900/40 rounded-3xl p-6 border border-yellow-600/30 shadow-2xl">
-                <KingsLedger achievements={achievements} setAchievements={setAchievements} />
+                <KingsLedger achievements={achievements} setAchievements={updateAchievements} />
               </section>
             </div>
 
             {/* Right Column: Daily Scroll */}
             <div className="flex-[1.5]">
               {selectedDay ? (
-                <DailyScroll day={selectedDay} />
+                <DailyScroll day={selectedDay} missionCompleted={achievements.chesed} onMissionToggle={() => updateAchievements(previous => ({ ...previous, chesed: !previous.chesed }))} />
               ) : (
                 <div className="h-full min-h-[400px] flex items-center justify-center bg-blue-900/20 rounded-3xl border border-blue-800/50 border-dashed">
                   <p className="text-2xl text-blue-300/60 font-frank">בחר יום מהגלגל המלכותי כדי לפתוח את הקלף...</p>
@@ -224,6 +261,7 @@ export default function App() {
             <LexiconView />
           </div>
         )}
+        </Suspense>
       </main>
     </div>
   );
